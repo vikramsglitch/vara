@@ -1,104 +1,44 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-  <meta charset="UTF-8">
-  <title>AI Chat Interface</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f2f2f2;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 100vh;
-    }
-
-    .container {
-      width: 400px;
-      background: white;
-      border: 1px solid #ccc;
-      border-radius: 5px;
-      padding: 15px;
-    }
-
-    .chat-box {
-      height: 300px;
-      border: 1px solid #ccc;
-      padding: 10px;
-      overflow-y: auto;
-      margin-bottom: 10px;
-    }
-
-    .user {
-      color: blue;
-      margin: 5px 0;
-    }
-
-    .bot {
-      color: black;
-      margin: 5px 0;
-    }
-
-    input {
-      width: 75%;
-      padding: 6px;
-    }
-
-    button {
-      width: 20%;
-      padding: 6px;
-    }
-  </style>
+  <title>Chat Interface</title>
 </head>
 <body>
+  <h3>Chatbot</h3>
 
-<div class="container">
-  <div id="chatBox" class="chat-box"></div>
-  <input type="text" id="userInput" placeholder="Enter message">
-  <button onclick="sendMessage()">Send</button>
-</div>
+  <div id="chat" style="border:1px solid black; height:300px; width:400px; overflow:auto; padding:5px;"></div>
+  <br>
+  <input id="msg" placeholder="Enter message" style="width:300px;">
+  <button onclick="send()">Send</button>
 
 <script>
-  async function sendMessage() {
-    const input = document.getElementById("userInput");
-    const message = input.value.trim();
-    if (!message) return;
+const input = document.getElementById("msg");
 
-    const chatBox = document.getElementById("chatBox");
-
-    // show user message
-    chatBox.innerHTML += `<div class="user"><b>User:</b> ${message}</div>`;
-    input.value = "";
-
-    // create bot line
-    const botDiv = document.createElement("div");
-    botDiv.className = "bot";
-    botDiv.innerHTML = "<b>Bot:</b> ";
-    chatBox.appendChild(botDiv);
-
-    const response = await fetch("/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: message })
-    });
-
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      const chunk = decoder.decode(value);
-
-      const lines = chunk.split("\n");
-      for (let line of lines) {
-        if (line.startsWith("data: ")) {
-          botDiv.innerHTML += line.replace("data: ", "");
-          chatBox.scrollTop = chatBox.scrollHeight;
-        }
-      }
-    }
+input.addEventListener("keydown", function(event){
+  if(event.key === "Enter"){
+    send();
   }
+});
+
+async function send(){
+  let text = input.value.trim();
+  if(!text) return;
+
+  let chat = document.getElementById("chat");
+  chat.innerHTML += "<b>User:</b> " + text + "<br>";
+
+  input.value = "";
+
+  const res = await fetch("/chat", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({message:text})
+  });
+
+  const data = await res.json();
+  chat.innerHTML += "<b>Bot:</b> " + data.reply + "<br>";
+  chat.scrollTop = chat.scrollHeight;
+}
 </script>
 
 </body>
